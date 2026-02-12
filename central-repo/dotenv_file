@@ -1,0 +1,6 @@
+PORT=Enter the Port Number
+DB_HOST=localhost
+DB_PORT=Enter the database port
+DB_NAME=Enter the DB Name
+DB_USER=Enter the user
+DB_PASSWORD=Enter the password of the user

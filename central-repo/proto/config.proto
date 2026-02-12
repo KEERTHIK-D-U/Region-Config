@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package regionconfig;
+
+/*
+  Client → Server metadata
+  Used during polling
+*/
+message ClientMeta {
+  string region = 1;
+  int32 currentVersion = 2;
+}
+
+/*
+  Server → Client update status
+*/
+message UpdateStatus {
+  bool updateAvailable = 1;
+  int32 latestVersion = 2;
+}
+
+/*
+  Client → Server delta request
+*/
+message SyncRequest {
+  string region = 1;
+  int32 fromVersion = 2;
+  int32 toVersion = 3;
+}
+
+/*
+  Server → Client delta script
+*/
+message DeltaScript {
+  map<string, string> insert = 1;
+  map<string, string> update = 2;
+  repeated string delete = 3;
+  int32 newVersion = 4;
+}
+
+/*
+  Strict Sync Contract
+*/
+service ConfigService {
+
+  rpc CheckUpdate (ClientMeta)
+      returns (UpdateStatus);
+
+  rpc GetDelta (SyncRequest)
+      returns (DeltaScript);
+}
