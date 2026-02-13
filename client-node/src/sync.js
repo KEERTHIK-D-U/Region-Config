@@ -2,7 +2,7 @@ const axios = require('axios');
 const db = require('./db');
 
 const serverUrl = 'http://localhost:3000';
-const region = 'US';
+const region = 'EU';
 const poolInterval = 10000;
 
 const getCurrentVersion = () => {
@@ -12,8 +12,13 @@ const getCurrentVersion = () => {
                 if (err){
                     reject(err);
                 }
-                else{
-                    resolve(row?Number(row.current_version) :0);
+                else if (!row) {
+                    resolve(0);
+                }
+
+                else {
+                    const version = parseFloat(row.current_version);
+                    resolve(isNaN(version) ? 0 : version);
                 }
             }
          );
@@ -22,8 +27,15 @@ const getCurrentVersion = () => {
 
 
 const updateClientVersion = (version) => {
-            db.run('INSERT INTO client_state (region, current_version) VALUES (?, ?)',
-                [region, version]);
+            db.run(`INSERT INTO client_state (region, current_version) VALUES (?, ?)
+                ON CONFLICT(region)
+                DO UPDATE SET current_version = excluded.current_version`,
+                [region, version],
+            (err) => {
+                if (err){
+                    console.error("Failed to update version:", err.message);
+                }
+            });
 }
 
 
@@ -33,53 +45,62 @@ const applyDelta = (changes) => {
             `INSERT INTO configs (config_key, config_value) VALUES (?, ?)
             ON CONFLICT(config_key)
             DO UPDATE SET config_value = excluded.config_value`,
-            [change.key, change.newValue]
+            [change.key, change.newValue],
+            (err) => {
+                if (err) {
+                    console.error("SQLite Insert Error:", err.message);
+                } else {
+                    console.log("Updated key:", change.key);
+                }
+            }
         );
     });
 }
 
 
-const sync = async() => {
+const sync = async () => {
     try {
-        console.log("Checking for Updates.............")
+        console.log("Checking for Updates.............");
 
         const currentVersion = await getCurrentVersion();
 
-        const latestRes = await axios.get(`${serverUrl}/configs/latest/${region}`);
+        const latestRes = await axios.get(`${serverUrl}/configs/latest/${region}`
+        );
 
-        const latestVersion = latestRes.data.latestVers;
-        
-        if (latestVersion === currentVersion){
-            console.log("Already up to date");
+        const latest = parseFloat(latestRes.data.latestVers);
+        const current = parseFloat(currentVersion);
+
+        if (latest <= current) {
+            console.log(`Already running on latest version (v${current})`);
             return;
         }
 
-        console.log(`New version available: ${currentVersion} -> ${latestVersion}`);
-
+        console.log(`Updating from version ${current} to ${latest}`);
 
         const deltaRes = await axios.post(
             `${serverUrl}/configs/comparedelta`,
-            {   
+            {
                 region: region,
-                fromVersion: currentVersion,
-                toVersion: latestVersion
+                fromVersion: current,
+                toVersion: latest
             }
         );
 
         const changes = deltaRes.data.changes;
 
-        if (Array.isArray(changes)){
-        applyDelta(changes);
+        if (Array.isArray(changes) && changes.length > 0) {
+            applyDelta(changes);
         }
-        updateClientVersion(latestVersion);
 
-        console.log("Update Sucessful",latestVersion);
+        updateClientVersion(latest);
 
-    }
-    catch (error){
+        console.log(`Now running on version ${latest}`);
+
+    } catch (error) {
         console.error("Error during sync:", error.message);
     }
 };
+
 
 
 sync();
