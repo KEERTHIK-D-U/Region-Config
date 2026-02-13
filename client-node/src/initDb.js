@@ -8,8 +8,8 @@ db.run(
 
 db.run(
     `CREATE TABLE IF NOT EXISTS client_state(
-    region TEXT,
-    current_Version REAL)`,
+    region TEXT PRIMARY KEY,
+    current_version REAL)`,
     () => {
         console.log('Tables created successfully');
         db.close();
