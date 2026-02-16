@@ -45,7 +45,6 @@ const insertRC = async (req, res) =>{
 
 
 
-
 const promoteToRelease = async (req, res) => {
     try {
         const region = req.body?.region;
