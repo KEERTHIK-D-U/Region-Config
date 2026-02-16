@@ -2,7 +2,7 @@ const axios = require('axios');
 const db = require('./db');
 
 const serverUrl = 'http://localhost:3000';
-const region = 'EU';
+const region = 'US';
 const poolInterval = 10000;
 
 const getCurrentVersion = () => {
