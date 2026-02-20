@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RegionConfig Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: monospace;
+            padding: 20px;
+            font-size: 13px;
+        }
+
+        h1 { margin-bottom: 4px; font-size: 18px; }
+        p { margin-bottom: 20px; color: #555; }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 16px;
+        }
+
+        .region-card { border: 1px solid #000; }
+
+        .region-header {
+            padding: 8px 12px;
+            font-weight: bold;
+            border-bottom: 1px solid #000;
+        }
+
+        .region-body { padding: 12px; }
+
+        .section {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .section:last-child { margin-bottom: 0; }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .config-item:last-child { border-bottom: none; }
+
+        .delta-changes { max-height: 160px; overflow-y: auto; }
+
+        .change-item {
+            padding: 4px 6px;
+            margin: 3px 0;
+            font-size: 12px;
+            border-left: 3px solid #999;
+        }
+
+        .change-item.insert  { border-color: #2a2; }
+        .change-item.update  { border-color: #a80; }
+        .change-item.delete  { border-color: #c22; }
+        .change-item.rollback { border-color: #07a; }
+
+        .version-control { display: flex; gap: 8px; }
+
+        .version-input {
+            flex: 1;
+            padding: 6px;
+            border: 1px solid #999;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .btn {
+            padding: 6px 14px;
+            background: #000;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .btn:hover { background: #333; }
+
+        .status-message {
+            padding: 6px;
+            font-size: 12px;
+            margin-top: 6px;
+            border: 1px solid;
+        }
+
+        .status-message.success { border-color: #2a2; color: #151; background: #f0fff0; }
+        .status-message.error   { border-color: #c22; color: #511; background: #fff0f0; }
+        .status-message.info    { border-color: #07a; color: #035; background: #f0faff; }
+
+        .no-data, .loading { color: #999; font-style: italic; font-size: 12px; }
+
+        .last-sync { font-size: 11px; color: #777; margin-top: 6px; }
+    </style>
+</head>
+<body>
+    <h1>RegionConfig Dashboard</h1>
+    <p>Multi-Region Configuration Management</p>
+
+    <div class="container">
+        <!-- US Region -->
+        <div class="region-card">
+            <div class="region-header">US Region (US-GDPR)</div>
+            <div class="region-body">
+                <div class="section">
+                    <div class="section-title">Current Version: <span id="us-version">-</span></div>
+                    <div id="us-snapshot"><div class="loading">Loading...</div></div>
+                    <div class="last-sync" id="us-sync">Last synced: -</div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Latest Changes</div>
+                    <div class="delta-changes" id="us-delta"><div class="no-data">No changes yet</div></div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Switch to Version</div>
+                    <div class="version-control">
+                        <input type="number" class="version-input" id="us-target-version" placeholder="Version number" min="0">
+                        <button class="btn" onclick="pinVersion('us')">Go</button>
+                    </div>
+                    <div id="us-status"></div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Status</div>
+                    <div id="us-message" class="status-message info">Client running, polling every 10s</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IN Region -->
+        <div class="region-card">
+            <div class="region-header">India Region (IN-GDPR)</div>
+            <div class="region-body">
+                <div class="section">
+                    <div class="section-title">Current Version: <span id="in-version">-</span></div>
+                    <div id="in-snapshot"><div class="loading">Loading...</div></div>
+                    <div class="last-sync" id="in-sync">Last synced: -</div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Latest Changes</div>
+                    <div class="delta-changes" id="in-delta"><div class="no-data">No changes yet</div></div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Switch to Version</div>
+                    <div class="version-control">
+                        <input type="number" class="version-input" id="in-target-version" placeholder="Version number" min="0">
+                        <button class="btn" onclick="pinVersion('in')">Go</button>
+                    </div>
+                    <div id="in-status"></div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Status</div>
+                    <div id="in-message" class="status-message info">Client running, polling every 10s</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EU Region -->
+        <div class="region-card">
+            <div class="region-header">EU Region (EU-GDPR)</div>
+            <div class="region-body">
+                <div class="section">
+                    <div class="section-title">Current Version: <span id="eu-version">-</span></div>
+                    <div id="eu-snapshot"><div class="loading">Loading...</div></div>
+                    <div class="last-sync" id="eu-sync">Last synced: -</div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Latest Changes</div>
+                    <div class="delta-changes" id="eu-delta"><div class="no-data">No changes yet</div></div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Switch to Version</div>
+                    <div class="version-control">
+                        <input type="number" class="version-input" id="eu-target-version" placeholder="Version number" min="0">
+                        <button class="btn" onclick="pinVersion('eu')">Go</button>
+                    </div>
+                    <div id="eu-status"></div>
+                </div>
+                <div class="section">
+                    <div class="section-title">Status</div>
+                    <div id="eu-message" class="status-message info">Client running, polling every 10s</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const REGIONS = {
+            us: { port: 4000, name: 'US-GDPR' },
+            in: { port: 4001, name: 'IN-GDPR' },
+            eu: { port: 4002, name: 'EU-GDPR' }
+        };
+
+        async function fetchRegionData(region) {
+            try {
+                const response = await fetch(`http://localhost:${REGIONS[region].port}/api/status`);
+                if (!response.ok) throw new Error('Client not running');
+                const data = await response.json();
+                updateUI(region, data);
+            } catch (error) {
+                showError(region, 'Client not running on port ' + REGIONS[region].port);
+            }
+        }
+
+        function updateUI(region, data) {
+            document.getElementById(`${region}-version`).textContent = data.current_version || '0';
+
+            const snapshotDiv = document.getElementById(`${region}-snapshot`);
+            if (data.configs && data.configs.length > 0) {
+                snapshotDiv.innerHTML = data.configs.map(c => `
+                    <div class="config-item">
+                        <span>${c.name}</span>
+                        <span>${c.value}</span>
+                    </div>`).join('');
+            } else {
+                snapshotDiv.innerHTML = '<div class="no-data">No configuration loaded</div>';
+            }
+
+            if (data.last_synced) {
+                document.getElementById(`${region}-sync`).textContent =
+                    'Last synced: ' + new Date(data.last_synced).toLocaleString();
+            }
+
+            const deltaDiv = document.getElementById(`${region}-delta`);
+            if (data.last_delta && data.last_delta.changes && data.last_delta.changes.length > 0) {
+                deltaDiv.innerHTML = data.last_delta.changes.map(c => `
+                    <div class="change-item ${c.operation.toLowerCase()}">
+                        <strong>${c.operation}:</strong> ${c.name}
+                        ${c.operation === 'DELETE' ? `(was: ${c.oldValue})` : `= ${c.newValue}`}
+                    </div>`).join('');
+            } else if (data.last_delta && data.last_delta.type === 'ROLLBACK') {
+                deltaDiv.innerHTML = `<div class="change-item rollback"><strong>ROLLBACK:</strong> ${data.last_delta.message}</div>`;
+            } else {
+                deltaDiv.innerHTML = '<div class="no-data">No changes</div>';
+            }
+
+            document.getElementById(`${region}-target-version`).placeholder =
+                `Current: v${data.current_version}`;
+        }
+
+        function showError(region, message) {
+            document.getElementById(`${region}-message`).innerHTML =
+                `<div class="status-message error">${message}</div>`;
+        }
+
+        async function pinVersion(region) {
+            const input = document.getElementById(`${region}-target-version`);
+            const targetVersion = input.value;
+            if (!targetVersion) { alert('Please enter a version number'); return; }
+
+            const statusDiv = document.getElementById(`${region}-status`);
+            statusDiv.innerHTML = '<div class="status-message info">Switching version...</div>';
+
+            try {
+                const response = await fetch(`http://localhost:${REGIONS[region].port}/api/pin-version`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ targetVersion: parseFloat(targetVersion) })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    statusDiv.innerHTML = `<div class="status-message success">✓ ${data.message}</div>`;
+                    input.value = '';
+                    setTimeout(() => { fetchRegionData(region); statusDiv.innerHTML = ''; }, 2000);
+                } else {
+                    statusDiv.innerHTML = `<div class="status-message error">✗ ${data.error}</div>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="status-message error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        Object.keys(REGIONS).forEach(region => fetchRegionData(region));
+        setInterval(() => Object.keys(REGIONS).forEach(region => fetchRegionData(region)), 5000);
+    </script>
+</body>
+</html>

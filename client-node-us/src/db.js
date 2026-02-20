@@ -1,12 +1,13 @@
-const sqlite3 = require('sqlite3').verbose();
 
-const db = new sqlite3.Database('./client.db', (err) => {
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+
+const db = new sqlite3.Database(path.join(__dirname, '../client.db'), (err) => {
     if (err) {
         console.error('Error opening database:', err.message);
-    }
-    else {
+    } else {
         console.log('Connected to SQLite Db');
     }
 });
 
-module.exports =db;
+module.exports = db;

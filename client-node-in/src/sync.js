@@ -1,4 +1,6 @@
 const axios = require('axios');
+const express = require('express');
+const cors = require('cors');
 const db = require('./db');
 
 require('./initDb')
@@ -6,6 +8,77 @@ require('./initDb')
 const SERVER_URL = 'http://localhost:3000';
 const UNIQUE_ID = 'IN-GDPR';
 const POLL_INTERVAL = 10000;
+const CLIENT_PORT = 4001;
+
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static('public'));
+
+app.get('/api/status', (req, res) => {
+    db.get(
+        'SELECT current_version, last_synced FROM client_state WHERE unique_id = ?',
+        [UNIQUE_ID],
+        (err, stateRow) => {
+            if (err) {
+                return res.status(500).json({ error: err.message });
+            }
+
+            const currentVersion = stateRow ? parseFloat(stateRow.current_version) : 0;
+            const lastSynced = stateRow ? stateRow.last_synced : null;
+
+            db.all(
+                'SELECT name, value FROM configs WHERE unique_id = ? ORDER BY name',
+                [UNIQUE_ID],
+                (err, configRows) => {
+                    if (err) {
+                        return res.status(500).json({ error: err.message });
+                    }
+                    res.json({
+                        unique_id: UNIQUE_ID,
+                        current_version: currentVersion,
+                        last_synced: lastSynced,
+                        configs: configRows || [],
+                        last_delta: global.lastDelta || null
+                    });
+                }
+            );
+        }
+    );
+})
+
+
+app.post('/api/pin-version', async (req, res) => {
+    try {
+        const { targetVersion } = req.body;
+        
+        if (!targetVersion) {
+            return res.status(400).json({ error: 'Target version required' });
+        }
+
+        const version = parseFloat(targetVersion);
+        
+        console.log(`\n Manual version change requested: → v${version}`);
+        await switchToVersion(version);
+        res.json({ 
+            message: `Switched to version ${version}`,
+            success: true 
+        });
+        
+    } catch (error) {
+        console.error('Error pinning version:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+
+app.listen(CLIENT_PORT, () => {
+    console.log(`UI Server running on http://localhost:${CLIENT_PORT}`);
+});
+
+global.lastDelta = null;
+
 
 const getCurrentVersion = () => {
     return new Promise((resolve, reject) => {
@@ -154,6 +227,62 @@ const getFullSnapshot = async (version) => {
 }
 
 
+const switchToVersion = async (targetVersion) => {
+    try {
+        const currentVersion = await getCurrentVersion();
+
+        console.log(`Switching from v${currentVersion} to v${targetVersion}`);
+
+        if (targetVersion === currentVersion) {
+            console.log("Already on target version");
+            return;
+        }
+
+        if (targetVersion < currentVersion) {
+            console.log("Rolling back to previous version...");
+            await getFullSnapshot(targetVersion);
+            global.lastDelta = {
+                type: 'ROLLBACK',
+                from: currentVersion,
+                to: targetVersion,
+                message: `Rolled back from v${currentVersion} to v${targetVersion}`
+            };
+        } else {
+            console.log("Upgrading to newer version...");
+
+            const deltaResponse = await axios.post(
+                `${SERVER_URL}/regulation/${UNIQUE_ID}/delta`,
+                {
+                    fromVersion: currentVersion,
+                    toVersion: targetVersion
+                }
+            );
+
+            const { changes } = deltaResponse.data;
+            global.lastDelta = {
+                type: 'UPGRADE',
+                from: currentVersion,
+                to: targetVersion,
+                changes: changes || []
+            };
+
+            if (changes && changes.length > 0) {
+                await applyDelta(changes);
+            } else {
+                console.log("No changes between versions");
+            }
+        }
+
+        await updateClientVersion(targetVersion);
+        console.log(`Successfully switched to v${targetVersion}`);
+
+    } catch (error) {
+        console.error("Error switching version:", error.message);
+        throw error;
+    }
+};
+
+
 
 
 const sync = async () => {
@@ -235,6 +364,8 @@ console.log('RegionConfig Client {IN-GDPR} Started');
 console.log(`Tracking: ${UNIQUE_ID}`);
 console.log(`Server: ${SERVER_URL}`);
 console.log(`Poll interval: ${POLL_INTERVAL / 1000}s\n`);
+console.log(`UI: http://localhost:${CLIENT_PORT}\n`);
+
 
 sync().then(() => {
     showCurrentConfigs();
