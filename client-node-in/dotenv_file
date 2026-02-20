@@ -1,0 +1,2 @@
+SERVER_URL=Enter the local host server url
+POLL_INTERVAL= Give the interval time when the client should do the polling

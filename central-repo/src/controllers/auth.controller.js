@@ -1,41 +1,50 @@
 const jwt = require('jsonwebtoken');
-const pool = require('../config/db');
+const userModel = require('../models/user.model');
 
-const SECRET = "mysecretkey";
-
-const login= async(req, res) => {
+const register = async (req, res) => {
     try{
-        const {username, password} = req.body;
+        const { username, password, role, region} = req.body;
 
-        const result = await pool.query(
-            'SELECT * FROM users WHERE username = $1 AND password =$2',
-            [username, password]
-        );
-
-        if(result.rows.length === 0) {
-            return res.status(401). json ({error: "Invalid username or password"});
+        if (!username || !password || !role) {
+            return res.status(400).json({error: "All fields are required"});
         }
 
-        const user = result.rows[0];
-
-        const token = jwt.sign(
-            {
-                id: user.id,
-                role : user.role
-            },
-            SECRET, {expiresIn: '1h'}
-        );
-        res.json({
-            message: "Login Succesful",
-            token: token
-        });
+        const user = await userModel.createUser(username, password, role , role === 'CLIENT' ? region : null);
+        res.json({message:" User Registered Successfully", user});
     }
-    catch (error) {
-        console.error(error);
-        res.status(500).json({error: "Login Failed"})
+    catch (err){
+        console.error(err);
+        res.status(500).json({error: "Registration Failed"});
     }
 };
 
-module.exports = {
+const login = async (req, res) => {
+    try{
+        const {username, password} = req.body;
+
+        const user= await userModel.findUser(username, password);
+
+        if (!user){
+            return res.status(401).json({error: "Invalid Credential"});
+        }
+
+        const token = jwt.sign({
+            id: user.id,
+            role: user.role,
+            region: user.region
+        }, 
+        process.env.JWT_SECRET, 
+        {expiresIn: '1h'});
+
+        res.json({message: "Login Successful", token});
+    }
+    catch (err){
+        console.error(err);
+        res.status(500).json({error: "Login Failed"});
+    };
+};
+
+module.exports ={
+    register,
     login
 }
