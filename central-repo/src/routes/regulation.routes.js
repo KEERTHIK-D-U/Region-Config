@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const regulationController = require('../controllers/regulation.controller');
-const { authenticate, requireInternal, requireAdmin } = require('../middleware/auth.middleware');
+const regulationController = require('../controllers/regulationController');
+const { authenticate, requireInternal, requireAdmin} = require('../middleware/auth.middleware');
 
 
 router.post(
@@ -9,8 +9,7 @@ router.post(
     authenticate,
     requireInternal,
     regulationController.createRegulation
-)
-
+);
 
 router.post(
     '/regulation/:unique_id/version',
@@ -19,12 +18,19 @@ router.post(
     regulationController.createNewVersion
 );
 
+router.get(
+    '/regulation/:unique_id/version/:version/review',
+    authenticate,
+    requireAdmin,
+    regulationController.reviewRCVersion
+);
 router.post(
     '/regulation/:unique_id/version/:version/promote',
     authenticate,
     requireAdmin,
     regulationController.promoteVersion
-)
+);
+
 
 
 router.get(

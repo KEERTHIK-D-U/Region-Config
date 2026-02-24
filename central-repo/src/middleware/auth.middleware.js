@@ -28,7 +28,7 @@ const requireAdmin = (req, res, next) => {
 }
 
 const requireInternal = (req, res, next) => {
-    if (req.user.role !== "INTERNAL"){
+    if (req.user.role !== "INTERNAL" && "ADMIN"){
         return res.status(403).json({error: "Internal access only"})
     }
     next();
