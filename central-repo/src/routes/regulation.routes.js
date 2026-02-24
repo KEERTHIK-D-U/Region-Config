@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const regulationController = require('../controllers/regulationController');
+const regulationController = require('../controllers/regulation.controller');
 const { authenticate, requireInternal, requireAdmin} = require('../middleware/auth.middleware');
 
 

@@ -18,7 +18,7 @@ const createVersion = async (uniqueId, region, versionNumber, description, creat
 {
     const result = await pool.query(
         `INSERT INTO regulation_versions (regulation_unique_id,region,version_number,status,description,created_by)
-        VALUES ($1, $2, 'RC', $3, $4) RETURNING id`, [uniqueId,region,versionNumber,description,createdBy]
+        VALUES ($1, $2, $3, 'RC', $4, $5) RETURNING id`, [uniqueId,region,versionNumber,description,createdBy]
     );
     return result.rows[0].id;
 }
@@ -46,7 +46,7 @@ const applyChanges = async (versionId, uniqueId, region, versionNumber, changes)
             await pool.query(
                 `DELETE FROM rights
                 WHERE regulation_version_id = $1 AND name = $2`,
-                [versionID, change.name]
+                [versionId, change.name]
             );
             console.log(`The right is deleted: ${change.name}`); 
         } else{
