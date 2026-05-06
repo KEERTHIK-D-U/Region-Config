@@ -1,6 +1,5 @@
 const express = require('express');
 const pool  = require('./config/db');
-const configRoutes = require('./routes/config.routes');
 const authRoutes = require('./routes/auth.routes');
 const regulationRoutes = require('./routes/regulation.routes');
 
@@ -11,7 +10,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.text());
 
 
-app.use('/configs', configRoutes);
 app.use('/auth', authRoutes);
 app.use('/', regulationRoutes);
 
